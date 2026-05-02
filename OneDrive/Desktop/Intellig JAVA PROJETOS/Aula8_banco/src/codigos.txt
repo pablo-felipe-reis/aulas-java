@@ -1,0 +1,699 @@
+Main
+import Model.Livro;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Scanner;
+import DAO.LivroDAO;
+
+public class Main {
+
+    public static void main(String[] args) {
+        // Instancia o DAO (centraliza acesso ao banco)
+        LivroDAO dao = new LivroDAO();
+
+        // Scanner para leitura da entrada do usuário
+        Scanner sc = new Scanner(System.in);
+
+        int opcao = -1;
+
+        // Loop do menu — sai quando usuário escolhe opção 0
+        while (opcao != 0) {
+            exibirMenu();
+
+            // Tratamento para entrada inválida
+            try {
+                System.out.print("\n➜ Digite a opção: ");
+                opcao = sc.nextInt();
+                sc.nextLine(); // Consome o '\n' deixado pelo nextInt()
+
+                // Executa a operação escolhida
+                executarOperacao(opcao, dao, sc);
+
+            } catch (java.util.InputMismatchException e) {
+                System.err.println("❌ Entrada inválida! Digite um número.");
+                sc.nextLine(); // Limpa o buffer
+                opcao = -1; // Força o loop continuar
+            }
+        }
+
+        sc.close();
+        System.out.println("\n👋 Até logo!");
+    }
+
+
+
+    /**
+     * Exibe o menu principal na tela.
+     */
+    private static void exibirMenu() {
+        System.out.println("\n╔════════════════════════════════════════╗");
+        System.out.println("║         📚 SISTEMA DE BIBLIOTECA       ║");
+        System.out.println("╠════════════════════════════════════════╣");
+        System.out.println("║  1 – Cadastrar livro                   ║");
+        System.out.println("║  2 – Listar todos os livros            ║");
+        System.out.println("║  3 – Buscar livro por ID               ║");
+        System.out.println("║  4 – Atualizar livro                   ║");
+        System.out.println("║  5 – Deletar livro                     ║");
+        System.out.println("║  6 – Buscar por autor                  ║");
+        System.out.println("║  7 – Estatísticas da biblioteca        ║");
+        System.out.println("║  0 – Sair                              ║");
+        System.out.println("╚════════════════════════════════════════╝");
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // EXECUÇÃO DAS OPERAÇÕES
+    // ─────────────────────────────────────────────────────────────────────────
+
+
+    private static void executarOperacao(int opcao, LivroDAO dao, Scanner sc) {
+        try {
+            switch (opcao) {
+                case 1:
+                    cadastrarLivro(dao, sc);
+                    break;
+                case 2:
+                    listarTodos(dao);
+                    break;
+                case 3:
+                    buscarPorId(dao, sc);
+                    break;
+                case 4:
+                    atualizarLivro(dao, sc);
+                    break;
+                case 5:
+                    deletarLivro(dao, sc);
+                    break;
+                case 6:
+                    buscarPorAutor(dao, sc);
+                    break;
+                case 7:
+                    exibirEstatisticas(dao);
+                    break;
+                case 0:
+                    // Sair — não faz nada
+                    break;
+                default:
+                    System.out.println("❌ Opção inválida! Tente novamente.");
+            }
+        } catch (SQLException e) {
+            // Exceção do JDBC — problema na conexão ou SQL
+            System.err.println("❌ Erro no banco de dados: " + e.getMessage());
+            e.printStackTrace(); // Para debug
+        } catch (Exception e) {
+            // Qualquer outra exceção
+            System.err.println("❌ Erro inesperado: " + e.getMessage());
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 1: CADASTRAR
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Permite ao usuário cadastrar um novo livro.
+     */
+    private static void cadastrarLivro(LivroDAO dao, Scanner sc) throws SQLException {
+        System.out.println("\n─── Cadastrar Novo Livro ───");
+
+        System.out.print("Título: ");
+        String titulo = sc.nextLine();
+
+        System.out.print("Autor: ");
+        String autor = sc.nextLine();
+
+        System.out.print("Ano de publicação: ");
+        int ano = sc.nextInt();
+
+        System.out.print("Disponível? (1=sim, 0=não): ");
+        int resp = sc.nextInt();
+        sc.nextLine(); // Consome \n
+
+        boolean disponivel = (resp == 1);
+
+        // Cria objeto sem ID (será gerado pelo banco)
+        Livro livro = new Livro(titulo, autor, ano, disponivel);
+
+        // Persiste no banco
+        dao.salvar(livro);
+
+        System.out.println("✅ Livro cadastrado com sucesso!");
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 2: LISTAR TODOS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Lista todos os livros da biblioteca.
+     */
+    private static void listarTodos(LivroDAO dao) throws SQLException {
+        System.out.println("\n─── Todos os Livros ───");
+
+        List<Livro> livros = dao.listarTodos();
+
+        if (livros.isEmpty()) {
+            System.out.println("📭 Nenhum livro cadastrado.");
+            return;
+        }
+
+        System.out.println("");
+        livros.forEach(System.out::println);
+        System.out.println("\nTotal: " + livros.size() + " livro(s)");
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 3: BUSCAR POR ID
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Busca um livro específico pelo seu ID.
+     */
+    private static void buscarPorId(LivroDAO dao, Scanner sc) throws SQLException {
+        System.out.println("\n─── Buscar Livro por ID ───");
+
+        System.out.print("Digite o ID: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+
+        Livro livro = dao.buscarPorId(id);
+
+        if (livro == null) {
+            System.out.println("❌ Livro com ID " + id + " não encontrado.");
+        } else {
+            System.out.println("\n" + livro);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 4: ATUALIZAR
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Permite ao usuário atualizar um livro existente.
+     */
+    private static void atualizarLivro(LivroDAO dao, Scanner sc) throws SQLException {
+        System.out.println("\n─── Atualizar Livro ───");
+
+        System.out.print("Digite o ID do livro a atualizar: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+
+        // Busca o livro existente
+        Livro livro = dao.buscarPorId(id);
+
+        if (livro == null) {
+            System.out.println("❌ Livro com ID " + id + " não encontrado.");
+            return;
+        }
+
+        System.out.println("\nLivro encontrado: " + livro);
+
+        // Solicita novos dados
+        System.out.print("Novo título (Enter para manter '" + livro.getTitulo() + "'): ");
+        String novoTitulo = sc.nextLine();
+        if (!novoTitulo.isEmpty()) {
+            livro.setTitulo(novoTitulo);
+        }
+
+        System.out.print("Novo autor (Enter para manter '" + livro.getAutor() + "'): ");
+        String novoAutor = sc.nextLine();
+        if (!novoAutor.isEmpty()) {
+            livro.setAutor(novoAutor);
+        }
+
+        System.out.print("Novo ano (Enter para manter " + livro.getAnoPublicacao() + "): ");
+        String anoStr = sc.nextLine();
+        if (!anoStr.isEmpty()) {
+            livro.setAnoPublicacao(Integer.parseInt(anoStr));
+        }
+
+        System.out.print("Disponível? (1=sim, 0=não, Enter para manter): ");
+        String dispStr = sc.nextLine();
+        if (!dispStr.isEmpty()) {
+            livro.setDisponivel(Integer.parseInt(dispStr) == 1);
+        }
+
+        // Atualiza no banco
+        dao.atualizar(livro);
+        System.out.println("✅ Livro atualizado com sucesso!");
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 5: DELETAR
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Permite ao usuário deletar um livro.
+     */
+    private static void deletarLivro(LivroDAO dao, Scanner sc) throws SQLException {
+        System.out.println("\n─── Deletar Livro ───");
+
+        System.out.print("Digite o ID do livro a deletar: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+
+        // Busca para confirmar existência
+        Livro livro = dao.buscarPorId(id);
+
+        if (livro == null) {
+            System.out.println("❌ Livro com ID " + id + " não encontrado.");
+            return;
+        }
+
+        System.out.println("\nLivro a deletar: " + livro);
+        System.out.print("Tem certeza? (1=sim, 0=não): ");
+
+        int confirmacao = sc.nextInt();
+        sc.nextLine();
+
+        if (confirmacao == 1) {
+            dao.excluir(id);
+            System.out.println("✅ Livro deletado com sucesso!");
+        } else {
+            System.out.println("❌ Operação cancelada.");
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 6: BUSCAR POR AUTOR (BÔNUS)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Busca todos os livros de um autor (busca parcial).
+     */
+    private static void buscarPorAutor(LivroDAO dao, Scanner sc) throws SQLException {
+        System.out.println("\n─── Buscar por Autor ───");
+
+        System.out.print("Digite o nome ou parte do nome do autor: ");
+        String autor = sc.nextLine();
+
+        List<Livro> livros = dao.buscarPorAutor(autor);
+
+        if (livros.isEmpty()) {
+            System.out.println("❌ Nenhum livro encontrado para '" + autor + "'.");
+        } else {
+            System.out.println("\n✓ Livros encontrados:");
+            livros.forEach(System.out::println);
+            System.out.println("\nTotal: " + livros.size() + " livro(s)");
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // OPERAÇÃO 7: ESTATÍSTICAS (BÔNUS)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Exibe estatísticas da biblioteca.
+     */
+    private static void exibirEstatisticas(LivroDAO dao) throws SQLException {
+        System.out.println("\n─── Estatísticas ───");
+        System.out.println(dao.gerarEstatisticas());
+    }
+}
+
+Classe Livro
+
+package Model;
+
+public class Livro {
+
+    private int     id;
+    private String  titulo;
+    private String  autor;
+    private int     anoPublicacao;
+    private boolean disponivel;
+
+    public Livro(String titulo, String autor, int anoPublicacao, boolean disponivel) {
+        this.titulo           = titulo;
+        this.autor            = autor;
+        this.anoPublicacao    = anoPublicacao;
+        this.disponivel       = disponivel;
+    }
+
+    public Livro(int id, String titulo, String autor, int anoPublicacao, boolean disponivel) {
+        this.id               = id;
+        this.titulo           = titulo;
+        this.autor            = autor;
+        this.anoPublicacao    = anoPublicacao;
+        this.disponivel       = disponivel;
+    }
+
+    public Livro() {}
+
+
+
+    public int getId() {
+        return id;
+    }
+
+    public String getTitulo() {
+        return titulo;
+    }
+
+    public String getAutor() {
+        return autor;
+    }
+
+    public int getAnoPublicacao() {
+        return anoPublicacao;
+    }
+
+    public boolean isDisponivel() {
+        return disponivel;
+    }
+
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public void setTitulo(String titulo) {
+        this.titulo = titulo;
+    }
+
+    public void setAutor(String autor) {
+        this.autor = autor;
+    }
+
+    public void setAnoPublicacao(int anoPublicacao) {
+        this.anoPublicacao = anoPublicacao;
+    }
+
+    public void setDisponivel(boolean disponivel) {
+        this.disponivel = disponivel;
+    }
+
+
+
+    @Override
+    public String toString() {
+        String status = disponivel ? "✓ Disponível" : "✗ Indisponível";
+        return String.format("[%d] %s – %s (%d) %s",
+                id, titulo, autor, anoPublicacao, status);
+    }
+
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+
+        Livro livro = (Livro) o;
+        return id == livro.id;
+    }
+
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(id);
+    }
+}
+
+
+Package Dao  inferface
+package Interface;
+
+import java.util.List;
+
+
+public interface IDAO<T, ID> {
+
+
+    void salvar(T entidade) throws Exception;
+
+
+    T buscarPorId(ID id) throws Exception;
+
+
+    List<T> listarTodos() throws Exception;
+
+
+    void atualizar(T entidade) throws Exception;
+
+
+    void excluir(ID id) throws Exception;
+}
+
+Script Sql
+
+-- 1. Criar banco de dados
+CREATE DATABASE biblioteca;
+
+-- 2. Conectar ao banco (se estiver no psql, use: \c biblioteca)
+-- No arquivo, a próxima instrução já funcionará no novo banco
+
+-- 3. Criar tabela livro
+CREATE TABLE livro (
+    id                  SERIAL PRIMARY KEY,
+    titulo              VARCHAR(120) NOT NULL,
+    autor               VARCHAR(100) NOT NULL,
+    ano_publicacao      INTEGER NOT NULL,
+    disponivel          BOOLEAN NOT NULL DEFAULT TRUE,
+    data_cadastro       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Criar índices para melhor performance em buscas
+CREATE INDEX idx_livro_titulo ON livro(titulo);
+CREATE INDEX idx_livro_autor ON livro(autor);
+
+-- 5. (Opcional) Inserir alguns registros de teste
+INSERT INTO livro (titulo, autor, ano_publicacao, disponivel) VALUES
+    ('Clean Code', 'Robert C. Martin', 2008, true),
+    ('Design Patterns', 'Gang of Four', 1994, true),
+    ('The Pragmatic Programmer', 'Hunt & Thomas', 1999, false),
+    ('Refactoring', 'Martin Fowler', 2018, true),
+    ('Java Efetivo', 'Joshua Bloch', 2017, true);
+
+-- 6. Verificar dados inseridos
+SELECT * FROM livro;
+
+
+Packege DAO
+package DAO;
+
+import Interface.IDAO;
+import Model.Livro;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Implementação do padrão DAO para Livro usando JDBC.
+ * Responsável por todas as operações CRUD (Create, Read, Update, Delete)
+ * na tabela 'livro' do PostgreSQL.
+ */
+public class LivroDAO implements IDAO<Livro, Integer> {
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CONSTANTES DE CONEXÃO
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * URL de conexão PostgreSQL.
+     * Formato: jdbc:postgresql://SERVIDOR:PORTA/BANCO
+     */
+    private static final String URL = "jdbc:postgresql://localhost:5432/biblioteca";
+
+    /**
+     * Usuário padrão do PostgreSQL (instalação padrão).
+     */
+    private static final String USER = "postgres";
+
+    /**
+     * Senha do usuário postgres (configurada na instalação).
+     * ⚠️ AVISO: Em produção, NUNCA hardcode credenciais — use variáveis de ambiente!
+     */
+    private static final String PWD = "postgres";
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CREATE (INSERT)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Insere um novo livro na tabela.
+     * O ID é gerado automaticamente pelo SERIAL do PostgreSQL.
+     *
+     * @param livro Objeto Livro com dados a inserir
+     * @throws SQLException Se houver erro na execução do SQL
+     */
+    @Override
+    public void salvar(Livro livro) throws SQLException {
+        String sql = "INSERT INTO livro (titulo, autor, ano_publicacao, disponivel) " +
+                "VALUES (?, ?, ?, ?)";
+
+        // try-with-resources: fecha Connection e PreparedStatement automaticamente
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            // Parâmetros: índices começam em 1 (não 0!)
+            ps.setString(1, livro.getTitulo());           // ? (primeira posição)
+            ps.setString(2, livro.getAutor());            // ? (segunda posição)
+            ps.setInt(3, livro.getAnoPublicacao());       // ? (terceira posição)
+            ps.setBoolean(4, livro.isDisponivel());       // ? (quarta posição)
+
+            // Executa o INSERT e descarta o resultado (não esperamos dados de retorno)
+            ps.executeUpdate();
+        }
+        // Connection e PreparedStatement são fechados automaticamente aqui
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // READ (SELECT)
+    // ─────────────────────────────────────────────────────────────────────────
+
+
+    @Override
+    public Livro buscarPorId(Integer id) throws SQLException {
+        String sql = "SELECT id, titulo, autor, ano_publicacao, disponivel " +
+                "FROM livro WHERE id = ?";
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            // executeQuery() retorna um ResultSet (cursor)
+            try (ResultSet rs = ps.executeQuery()) {
+                // next() avança para a primeira (e única) linha se existir
+                if (rs.next()) {
+                    return new Livro(
+                            rs.getInt("id"),
+                            rs.getString("titulo"),
+                            rs.getString("autor"),
+                            rs.getInt("ano_publicacao"),
+                            rs.getBoolean("disponivel")
+                    );
+                }
+            }
+        }
+        return null; // Livro não encontrado
+    }
+
+
+    @Override
+    public List<Livro> listarTodos() throws SQLException {
+        String sql = "SELECT id, titulo, autor, ano_publicacao, disponivel " +
+                "FROM livro ORDER BY titulo";
+
+        List<Livro> livros = new ArrayList<>();
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            // Loop enquanto houver linhas
+            while (rs.next()) {
+                Livro l = new Livro(
+                        rs.getInt("id"),
+                        rs.getString("titulo"),
+                        rs.getString("autor"),
+                        rs.getInt("ano_publicacao"),
+                        rs.getBoolean("disponivel")
+                );
+                livros.add(l);
+            }
+        }
+        return livros;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // UPDATE
+    // ─────────────────────────────────────────────────────────────────────────
+
+
+    @Override
+    public void atualizar(Livro livro) throws SQLException {
+        String sql = "UPDATE livro SET titulo = ?, autor = ?, " +
+                "ano_publicacao = ?, disponivel = ? WHERE id = ?";
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setString(1, livro.getTitulo());
+            ps.setString(2, livro.getAutor());
+            ps.setInt(3, livro.getAnoPublicacao());
+            ps.setBoolean(4, livro.isDisponivel());
+            ps.setInt(5, livro.getId());  // Condição WHERE
+
+            ps.executeUpdate();
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // DELETE
+    // ─────────────────────────────────────────────────────────────────────────
+
+
+    @Override
+    public void excluir(Integer id) throws SQLException {
+        String sql = "DELETE FROM livro WHERE id = ?";
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MÉTODO BÔNUS: Buscar por Autor
+    // ─────────────────────────────────────────────────────────────────────────
+
+
+    public List<Livro> buscarPorAutor(String autor) throws SQLException {
+        // ILIKE = case-insensitive LIKE no PostgreSQL
+        String sql = "SELECT id, titulo, autor, ano_publicacao, disponivel " +
+                "FROM livro WHERE autor ILIKE ? ORDER BY titulo";
+
+        List<Livro> livros = new ArrayList<>();
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            // % são wildcards SQL: "% João %" encontra "João", "João Silva", etc.
+            ps.setString(1, "%" + autor + "%");
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Livro l = new Livro(
+                            rs.getInt("id"),
+                            rs.getString("titulo"),
+                            rs.getString("autor"),
+                            rs.getInt("ano_publicacao"),
+                            rs.getBoolean("disponivel")
+                    );
+                    livros.add(l);
+                }
+            }
+        }
+        return livros;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MÉTODO BÔNUS: Relatório de Disponibilidade
+    // ─────────────────────────────────────────────────────────────────────────
+
+
+    public String gerarEstatisticas() throws SQLException {
+        String sql = "SELECT COUNT(*) as total, " +
+                "SUM(CASE WHEN disponivel = true THEN 1 ELSE 0 END) as disponiveis " +
+                "FROM livro";
+
+        try (Connection c = DriverManager.getConnection(URL, USER, PWD);
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                int total = rs.getInt("total");
+                int disponiveis = rs.getInt("disponiveis");
+                int indisponiveis = total - disponiveis;
+
+                return String.format("📚 Total: %d livros | ✓ Disponíveis: %d | ✗ Indisponíveis: %d",
+                        total, disponiveis, indisponiveis);
+            }
+        }
+        return "Sem dados";
+    }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/Aula1/Aula1.iml" filepath="$PROJECT_DIR$/Aula1/Aula1.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Aula2Exemplo/Aula2Exemplo.iml" filepath="$PROJECT_DIR$/Aula2Exemplo/Aula2Exemplo.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Aula3desafioloja/Aula3desafioloja.iml" filepath="$PROJECT_DIR$/Aula3desafioloja/Aula3desafioloja.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Aula4SistemacadastroFunc/Aula4SistemacadastroFunc.iml" filepath="$PROJECT_DIR$/Aula4SistemacadastroFunc/Aula4SistemacadastroFunc.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Aula5ExemploLivraria/Aula5ExemploLivraria.iml" filepath="$PROJECT_DIR$/Aula5ExemploLivraria/Aula5ExemploLivraria.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Aula7/Aula7.iml" filepath="$PROJECT_DIR$/Aula7/Aula7.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Aula8_banco/Aula8_banco.iml" filepath="$PROJECT_DIR$/Aula8_banco/Aula8_banco.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/Intellig JAVA PROJETOS.iml" filepath="$PROJECT_DIR$/.idea/Intellig JAVA PROJETOS.iml" />
+      <module fileurl="file://$PROJECT_DIR$/bradesco/bradesco.iml" filepath="$PROJECT_DIR$/bradesco/bradesco.iml" />
+    </modules>
+  </component>
+</project>
