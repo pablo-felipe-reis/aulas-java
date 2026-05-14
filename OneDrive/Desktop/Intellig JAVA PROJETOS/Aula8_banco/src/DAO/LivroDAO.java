@@ -1,6 +1,7 @@
 package DAO;
 
 import Interface.IDAO;
+import Interface.ILivroDAO;
 import Model.Livro;
 
 import java.sql.Connection;
@@ -11,7 +12,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class LivroDAO implements IDAO<Livro, Integer> {
+//public class LivroDAO implements IDAO<Livro, Integer> {
+    public class LivroDAO implements ILivroDAO {
 
     private static final String DEFAULT_URL = "jdbc:postgresql://localhost:5433/biblioteca";
     private static final String URL = System.getProperty("db.url", DEFAULT_URL);
