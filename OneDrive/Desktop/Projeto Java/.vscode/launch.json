@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Sistema Bancario Pablo",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "sistema_bancario_pablo.Main",
+      "cwd": "${workspaceFolder}/Sistema_BancarioPablo",
+      "console": "integratedTerminal"
+    }
+  ]
+}
